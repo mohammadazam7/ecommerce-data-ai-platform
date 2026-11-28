@@ -1,0 +1,79 @@
+# Data quality checks on the marts: each query returns one number that must stay within
+# its bounds. Run with `commerce check --database lake/commerce.duckdb`.
+# The bounds were set from the full Olist data set and say what would mean a broken load,
+# not what is typical to the last digit.
+
+[[check]]
+name = "every bronze order reaches the order fact"
+sql = "select (select count(*) from marts.fct_orders) - (select count(*) from bronze.orders)"
+min = 0
+max = 0
+why = "a join in the order model is dropping or repeating orders"
+
+[[check]]
+name = "every bronze item reaches the item fact"
+sql = "select (select count(*) from marts.fct_order_items) - (select count(*) from bronze.order_items)"
+min = 0
+max = 0
+why = "a join in the item model is dropping or repeating items"
+
+[[check]]
+name = "orders loaded"
+sql = "select count(*) from marts.fct_orders"
+min = 90000
+why = "the full data set has 99,441 orders; far fewer means a partial load"
+
+[[check]]
+name = "share of orders with no items"
+sql = "select avg((items = 0)::int) from marts.fct_orders"
+max = 0.02
+why = "only canceled and unavailable orders should have no items"
+
+[[check]]
+name = "share of delivered orders that arrived late"
+sql = "select avg(delivered_late::int) from marts.fct_orders where delivered_late is not null"
+min = 0.02
+max = 0.20
+why = "outside this range the delivery timestamps or the promised dates are wrong"
+
+[[check]]
+name = "share of orders with items whose payments do not match their value"
+sql = "select avg((abs(paid - order_value) > 0.01)::int) from marts.fct_orders where paid is not null and items > 0"
+max = 0.01
+why = "a fan-out in the payment join shows up here first"
+
+[[check]]
+name = "share of delivered orders with a review"
+sql = """
+select count(r.order_id) * 1.0 / count(*)
+from marts.fct_orders o left join marts.fct_order_reviews r using (order_id)
+where o.order_status = 'delivered'
+"""
+min = 0.95
+why = "almost every delivered order is reviewed in this data; a drop means reviews did not load"
+
+[[check]]
+name = "mean review score"
+sql = "select avg(score) from marts.fct_order_reviews"
+min = 3.5
+max = 4.5
+why = "a shift this large means scores were parsed or deduplicated differently"
+
+[[check]]
+name = "share of items whose product has no category"
+sql = "select avg((category_english is null)::int) from marts.fct_order_items"
+max = 0.03
+why = "more than this means the product or translation table did not join"
+
+[[check]]
+name = "sellers with sales but no state"
+sql = "select count(*) from marts.dim_sellers where orders > 0 and state is null"
+max = 0
+why = "seller geography is used to slice delivery times"
+
+[[check]]
+name = "customers counted once"
+sql = "select count(*) - count(distinct customer_unique_id) from marts.dim_customers"
+min = 0
+max = 0
+why = "the customer dimension must be one row per person, not per order"

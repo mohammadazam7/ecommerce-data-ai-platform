@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `commerce check`: data quality checks on the marts, declared in `quality/checks.toml`
+  as a query that returns one number and the range it must stay in.
 - Four more marts: `fct_order_items`, `fct_order_reviews` (one row per reviewed order),
   `dim_products` and `dim_sellers`, with staging models for sellers, products and
   reviews, relationship tests between the marts and a check that item totals match

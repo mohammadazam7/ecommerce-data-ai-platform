@@ -103,6 +103,33 @@ arrived late 2.27. That is a description, not an effect: late orders differ from
 ones in other ways too (distance, category, season), and separating those is the causal
 study in milestone 3.
 
+## Data quality checks
+
+dbt tests say the models are built correctly: keys are unique, references resolve. They
+do not say the data is plausible. A load that silently dropped a third of the orders
+passes every key test. `commerce check` runs a second kind of check, on the values: each
+is a query that returns one number, with the range it must stay in, declared in
+[quality/checks.toml](quality/checks.toml).
+
+```text
+pass  every bronze order reaches the order fact: 0 (expected 0)
+pass  every bronze item reaches the item fact: 0 (expected 0)
+pass  orders loaded: 99,441 (expected at least 90000)
+pass  share of orders with no items: 0.00779357 (expected at most 0.02)
+pass  share of delivered orders that arrived late: 0.0677371 (expected 0.02 to 0.2)
+pass  share of orders with items whose payments do not match their value: 0.00456089 (expected at most 0.01)
+pass  share of delivered orders with a review: 0.993304 (expected at least 0.95)
+pass  mean review score: 4.08639 (expected 3.5 to 4.5)
+pass  share of items whose product has no category: 0.0142299 (expected at most 0.03)
+pass  sellers with sales but no state: 0 (expected at most 0)
+pass  customers counted once: 0 (expected 0)
+11 of 11 checks passed
+```
+
+That is the output on the full data set. A check whose query fails or returns no number
+fails; it is never skipped, and the command exits with status 1 so a pipeline stops.
+Checks run on a read-only connection. Adding one is a few lines of TOML and no code.
+
 ## Data and licence
 
 Code is released under the MIT licence. The Olist data set is published by Olist under

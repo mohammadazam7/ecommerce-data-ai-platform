@@ -12,6 +12,7 @@ import pyarrow.parquet as pq
 
 from commerce_platform import stream as order_stream
 from commerce_platform.lakehouse import QualityError, build_bronze, register
+from commerce_platform.quality import ChecksError, format_outcomes, load_checks, run_checks
 from commerce_platform.sources import ATTRIBUTION, FILES, fetch_all
 
 
@@ -30,6 +31,9 @@ def _parser() -> argparse.ArgumentParser:
     b.add_argument("--landing", type=Path, default=Path("data/landing"))
     b.add_argument("--lake", type=Path, default=Path("data/lake"))
     b.add_argument("--database", type=Path, default=Path("data/warehouse.duckdb"))
+    c = sub.add_parser("check", help="run the data quality checks against the warehouse")
+    c.add_argument("--database", type=Path, default=Path("data/warehouse.duckdb"))
+    c.add_argument("--checks", type=Path, default=Path("quality/checks.toml"))
     r = sub.add_parser("replay", help="replay orders from bronze as a stream of order events")
     r.add_argument("--lake", type=Path, default=Path("data/lake"))
     r.add_argument("--batches", type=int, default=1, help="windows to write this run")
@@ -58,6 +62,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         register(args.lake, args.database)
         print(f"views registered in {args.database}")
         return 0
+    if args.command == "check":
+        try:
+            outcomes = run_checks(args.database, load_checks(args.checks))
+        except (ChecksError, OSError) as exc:
+            print(f"commerce: {exc}")
+            return 2
+        print(format_outcomes(outcomes))
+        return 0 if all(o.passed for o in outcomes) else 1
     if args.command == "replay":
         orders = pq.read_table(args.lake / "bronze" / "orders" / "orders.parquet")
         events = order_stream.order_events(orders)
