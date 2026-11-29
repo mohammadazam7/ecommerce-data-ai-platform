@@ -10,6 +10,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
+from commerce_platform import causal
 from commerce_platform import stream as order_stream
 from commerce_platform.lakehouse import QualityError, build_bronze, register
 from commerce_platform.quality import ChecksError, format_outcomes, load_checks, run_checks
@@ -34,6 +35,14 @@ def _parser() -> argparse.ArgumentParser:
     c = sub.add_parser("check", help="run the data quality checks against the warehouse")
     c.add_argument("--database", type=Path, default=Path("data/warehouse.duckdb"))
     c.add_argument("--checks", type=Path, default=Path("quality/checks.toml"))
+    e = sub.add_parser("causal", help="estimate what a late delivery costs in review stars")
+    e.add_argument("--database", type=Path, default=Path("data/warehouse.duckdb"))
+    e.add_argument("--resamples", type=int, default=200, help="bootstrap resamples")
+    e.add_argument(
+        "--seller-quality",
+        action="store_true",
+        help="also adjust for the seller's mean score on their other on-time orders",
+    )
     r = sub.add_parser("replay", help="replay orders from bronze as a stream of order events")
     r.add_argument("--lake", type=Path, default=Path("data/lake"))
     r.add_argument("--batches", type=int, default=1, help="windows to write this run")
@@ -70,6 +79,32 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(format_outcomes(outcomes))
         return 0 if all(o.passed for o in outcomes) else 1
+    if args.command == "causal":
+        import duckdb
+
+        if not args.database.is_file():
+            print(f"commerce: no warehouse at {args.database}")
+            return 2
+        connection = duckdb.connect(str(args.database), read_only=True)
+        try:
+            cursor = connection.execute(causal.LATE_DELIVERY_SQL)
+            names = [d[0] for d in cursor.description]
+            rows = cursor.fetchall()
+        finally:
+            connection.close()
+        columns = {name: [row[i] for row in rows] for i, name in enumerate(names)}
+        study = causal.late_delivery_study(columns, seller_quality=args.seller_quality)
+        estimates = causal.estimate_all(study.design, resamples=args.resamples)
+        weights = causal.att_weights(study.design.treated, causal.propensity(study.design))
+        title = "Late delivery and review scores"
+        if args.seller_quality:
+            title += ", also adjusting for seller quality"
+        print(
+            causal.format_study(
+                estimates, study, causal.balance(study.design, weights), title=title
+            )
+        )
+        return 0
     if args.command == "replay":
         orders = pq.read_table(args.lake / "bronze" / "orders" / "orders.parquet")
         events = order_stream.order_events(orders)
