@@ -16,8 +16,9 @@ orders that were late (the average effect on the treated), four ways:
   is right if either the outcome model or the propensity model is.
 
 All of them rest on one assumption that the data cannot check: that the covariates
-include everything that drives both lateness and reviews. ``sensitivity`` says how the
-estimate moves when a plausible omitted cause, the seller's usual quality, is added.
+include everything that drives both lateness and reviews. ``late_delivery_study`` can
+add one plausible omitted cause, the seller's usual quality, to show how far the
+estimate moves.
 
 Only the standard library and numpy are used, so every step can be read here.
 """
