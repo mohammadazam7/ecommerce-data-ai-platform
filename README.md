@@ -100,8 +100,8 @@ The same run gives 112,650 items, 32,951 products (222 of them never sold, 610 w
 category) and 3,095 sellers. 98,673 orders have a review and 547 of those were reviewed
 more than once. Reviewed orders that arrived on time average 4.29 stars and those that
 arrived late 2.27. That is a description, not an effect: late orders differ from on-time
-ones in other ways too (distance, category, season), and separating those is the causal
-study in milestone 3.
+ones in other ways too (distance, category, season). Separating those is the
+[causal study](#what-a-late-delivery-costs-in-review-stars) below.
 
 ## Data quality checks
 
@@ -129,6 +129,74 @@ pass  customers counted once: 0 (expected 0)
 That is the output on the full data set. A check whose query fails or returns no number
 fails; it is never skipped, and the command exits with status 1 so a pipeline stops.
 Checks run on a read-only connection. Adding one is a few lines of TOML and no code.
+
+## What a late delivery costs in review stars
+
+Reviewed orders that arrived late average about two stars lower than those that arrived
+on time. `commerce causal` asks how much of that gap is the lateness itself, by comparing
+late orders with on-time orders that look the same on everything recorded before
+delivery: order value, freight, basket size, payment type, the number of days promised,
+month of purchase, customer state, seller state and product category (80 columns after
+encoding). It reports the effect on the orders that were late, three ways:
+
+- **regression adjustment**: least squares of the score on lateness and every
+  covariate, reading off the coefficient on lateness;
+- **inverse probability weighting**: model the chance of arriving late, and reweight
+  on-time orders so that they resemble the late ones;
+- **doubly robust**: a model fitted on on-time orders predicts what each late order
+  would have scored, and the weighting corrects that model's errors. It stays
+  consistent if either model is right.
+
+```text
+Late delivery and review scores
+95,830 reviewed, delivered orders; 6,382 arrived late; 80 covariates
+
+Effect of a late delivery on the review score, for the orders that were late:
+  naive difference               -2.02 stars  (-2.05 to -1.97)
+  regression adjustment          -1.99 stars  (-2.03 to -1.94)
+  inverse probability weighting  -2.01 stars  (-2.05 to -1.96)
+  doubly robust                  -2.01 stars  (-2.05 to -1.96)
+
+Balance after weighting: largest standardised difference 0.029 (before: 0.421, on month=2018-03)
+
+Mean score by arrival against the promised date:
+  8 or more days early     4.32  (70,934 orders)
+  1 to 7 days early        4.20  (17,234 orders)
+  on the promised day      4.03  (1,280 orders)
+  1 to 2 days late         3.51  (1,356 orders)
+  3 to 7 days late         2.23  (2,244 orders)
+  8 or more days late      1.70  (2,782 orders)
+
+Late orders by when the review was written:
+  on time                              4.29  (89,448 orders)
+  late, reviewed after it arrived      3.72  (1,908 orders)
+  late, reviewed while still waiting   1.65  (4,474 orders)
+```
+
+Intervals are 95% percentile intervals from 200 bootstrap resamples of the orders, with
+both models refitted on each resample. How to read it:
+
+- **Adjustment barely moves the estimate.** Late orders do differ from on-time ones
+  (March 2018 alone is a 0.42 standardised difference), and weighting removes those
+  differences to within 0.03, yet the gap stays at two stars. What is recorded about an
+  order does not explain it. Adding the seller's mean score on their other orders as a
+  covariate (`--seller-quality`, 92,488 orders with such a history) gives -1.98 stars
+  (-2.02 to -1.94).
+- **The score falls with every extra day**, and an order that arrives a week early
+  scores higher than one that arrives on the promised day.
+- **Most of the two stars is people still waiting.** 4,474 of the 6,382 late orders
+  were reviewed before the parcel arrived, and those average 1.65. Late orders reviewed
+  after arrival average 3.72, about half a star below on-time orders. This last split
+  is a description and not an estimate: when the review was written is decided after
+  the delay, so it cannot be adjusted for like the other columns.
+
+The estimate is causal only if nothing unrecorded drives both lateness and the score.
+Damaged or wrong items, carrier problems and split shipments are not in the data and
+could do both, so read -2.0 as an upper bound on what the lateness alone costs. "Late"
+means later than the date the customer was promised, and promises in this data are
+generous (74% of these orders arrived 8 or more days early), so the result says nothing
+about a marketplace that promises tighter dates. One review per order is used, the
+latest.
 
 ## Data and licence
 

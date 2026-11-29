@@ -13,7 +13,8 @@ items are done.
       orchestrated as an asset graph (not yet).
 - [ ] **M3: Customer analytics and causal study** (Nov 11 to Nov 22). Cohort
       retention, RFM segmentation, customer lifetime value, and an estimate of how late
-      deliveries change review scores with the assumptions stated.
+      deliveries change review scores with the assumptions stated (the estimate is
+      done; cohorts, RFM and lifetime value are not).
 - [ ] **M4: Models and serving** (Nov 23 to Dec 5). Late-delivery prediction, demand
       forecasting with backtests and review sentiment, each against a baseline;
       experiment tracking, a model registry, batch scoring and an HTTP service.
