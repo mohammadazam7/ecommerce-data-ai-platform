@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from commerce_platform import causal
+from commerce_platform import causal, cohorts
 from commerce_platform import stream as order_stream
 from commerce_platform.lakehouse import QualityError, build_bronze, register
 from commerce_platform.quality import ChecksError, format_outcomes, load_checks, run_checks
@@ -43,6 +43,10 @@ def _parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also adjust for the seller's mean score on their other on-time orders",
     )
+    h = sub.add_parser("cohorts", help="repeat purchase by month of first order")
+    h.add_argument("--database", type=Path, default=Path("data/commerce.duckdb"))
+    h.add_argument("--min-customers", type=int, default=100, help="smallest cohort to list")
+
     r = sub.add_parser("replay", help="replay orders from bronze as a stream of order events")
     r.add_argument("--lake", type=Path, default=Path("data/lake"))
     r.add_argument("--batches", type=int, default=1, help="windows to write this run")
@@ -79,6 +83,24 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(format_outcomes(outcomes))
         return 0 if all(o.passed for o in outcomes) else 1
+    if args.command == "cohorts":
+        import duckdb
+
+        if not args.database.is_file():
+            print(f"commerce: no warehouse at {args.database}")
+            return 2
+        connection = duckdb.connect(str(args.database), read_only=True)
+        try:
+            orders = connection.execute(cohorts.ORDERS_SQL).fetchall()
+        finally:
+            connection.close()
+        try:
+            result = cohorts.retention(orders)
+        except cohorts.CohortError as err:
+            print(f"commerce: {err}")
+            return 2
+        print(cohorts.format_retention(result, min_customers=args.min_customers))
+        return 0
     if args.command == "causal":
         import duckdb
 
