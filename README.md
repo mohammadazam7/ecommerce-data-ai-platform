@@ -130,6 +130,60 @@ That is the output on the full data set. A check whose query fails or returns no
 fails; it is never skipped, and the command exits with status 1 so a pipeline stops.
 Checks run on a read-only connection. Adding one is a few lines of TOML and no code.
 
+## Do customers come back?
+
+`commerce cohorts` groups customers by the month of their first order and reports the
+share who had ordered again within 30, 90, 180 and 365 days of it. Return is measured
+in days from each customer's own first order, and a cohort gets a value only for the
+horizons it has fully lived through; the empty cells are cohorts too young to say.
+
+```text
+96,096 customers, 2,997 ordered more than once (3.1%); data ends 2018-10-17
+
+first order  customers   within 30d   within 90d  within 180d  within 365d
+2016-10            321        0.93%        0.93%        0.93%        1.87%
+2017-01            764        3.66%        3.93%        4.71%        6.28%
+2017-02          1,752        1.43%        1.77%        2.45%        3.54%
+2017-03          2,636        1.82%        2.54%        3.00%        4.29%
+2017-04          2,352        1.53%        2.13%        2.85%        4.21%
+2017-05          3,596        2.28%        2.98%        3.75%        5.06%
+2017-06          3,139        2.07%        2.96%        3.79%        5.16%
+2017-07          3,894        2.18%        2.70%        3.42%        4.57%
+2017-08          4,184        2.08%        2.82%        3.75%        4.71%
+2017-09          4,130        2.06%        2.93%        3.66%        4.60%
+2017-10          4,470        1.72%        2.35%        2.80%             
+2017-11          7,304        1.82%        2.38%        2.88%             
+2017-12          5,487        1.24%        1.86%        2.50%             
+2018-01          7,025        1.59%        2.26%        2.80%             
+2018-02          6,451        2.39%        3.02%        3.70%             
+2018-03          6,965        1.52%        2.07%        2.50%             
+2018-04          6,711        1.10%        1.71%                          
+2018-05          6,622        1.07%        1.68%                          
+2018-06          5,940        0.77%        1.21%                          
+2018-07          6,071        1.56%                                       
+2018-08          6,271        0.78%                                       
+(4 cohorts with fewer than 100 customers are not listed)
+
+All cohorts old enough to be observed at each horizon:
+  within 30 days: 1.59% (1,530 of 96,090 customers)
+  within 90 days: 2.27% (1,903 of 83,748 customers)
+  within 180 days: 3.11% (2,006 of 64,475 customers)
+  within 365 days: 4.62% (1,238 of 26,773 customers)
+```
+
+- **Almost nobody comes back.** 3.1% of customers ever order twice, and 4.6% of those
+  observed for a full year do so within it. This is a marketplace of one-time buyers
+  in this data, so anything built on repeat behaviour (lifetime value from purchase
+  frequency, RFM segments, churn models) would be describing about 3,000 people out
+  of 96,000. That is why those are not built here.
+- **A third of the returns happen in the first month**: 1.6% within 30 days against
+  4.6% within a year.
+- **Read the last cohorts with care.** The data nominally ends on 2018-10-17, but only
+  20 orders fall after August 2018 (6,512 in August, 16 in September, 4 in October).
+  The rule above therefore treats the August 2018 cohort as observed for 30 days when
+  its window falls in months with almost no data, so its 0.78% is understated. The
+  same applies in part to June at 90 days.
+
 ## What a late delivery costs in review stars
 
 Reviewed orders that arrived late average about two stars lower than those that arrived
