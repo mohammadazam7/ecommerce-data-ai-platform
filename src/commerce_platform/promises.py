@@ -150,6 +150,79 @@ def backtest(
     )
 
 
+@dataclass(frozen=True)
+class StateRule:
+    state: str
+    orders: int  # orders after the cutoff
+    promised_now: float  # median days promised to them as it was
+    late_now: float
+    rule_days: int  # what the rule would have promised every order to this state
+    late_rule: float
+
+
+def backtest_by_state(
+    found: Sequence[Delivery],
+    coverage: float = 0.95,
+    *,
+    cutoff: dt.datetime | None = None,
+    min_history: int = 200,
+) -> list[StateRule]:
+    """The same out-of-sample test as :func:`backtest`, one row per state, largest first.
+
+    The overall figure hides who pays for it. A rule can cut lateness in total by
+    promising a few states much later and most states sooner, and this shows which.
+    """
+    if not 0 < coverage < 1:
+        raise PromiseError("coverage must be between 0 and 1")
+    if cutoff is None:
+        cutoff = sorted(d.purchased for d in found)[len(found) // 2]
+    history: dict[str, list[int]] = defaultdict(list)
+    later: dict[str, list[Delivery]] = defaultdict(list)
+    for delivery in found:
+        if delivery.purchased < cutoff:
+            history[delivery.state].append(delivery.actual_days)
+        else:
+            later[delivery.state].append(delivery)
+    rows = []
+    for state, days in history.items():
+        judged = later.get(state, [])
+        if len(days) < min_history or not judged:
+            continue
+        promise = _quantile(days, coverage)
+        rows.append(
+            StateRule(
+                state,
+                len(judged),
+                statistics.median(d.promised_days for d in judged),
+                sum(d.late for d in judged) / len(judged),
+                promise,
+                sum(d.actual_days > promise for d in judged) / len(judged),
+            )
+        )
+    if not rows:
+        raise PromiseError("no state has enough orders on both sides of the cutoff")
+    return sorted(rows, key=lambda r: (-r.orders, r.state))
+
+
+def format_by_state(rows: Sequence[StateRule], coverage: float, *, top: int = 10) -> str:
+    lines = [
+        f"The {coverage:.0%} rule by state, on orders after the cutoff "
+        f"(the {min(top, len(rows))} largest of {len(rows)} states):",
+        f"{'state':<6}{'orders':>8}{'promised':>10}{'late':>8}{'rule':>7}{'late':>8}{'change':>8}",
+    ]
+    for r in rows[:top]:
+        lines.append(
+            f"{r.state:<6}{r.orders:>8,}{r.promised_now:>9.0f}d{r.late_now:>8.1%}"
+            f"{r.rule_days:>6}d{r.late_rule:>8.1%}{r.rule_days - r.promised_now:>+7.0f}d"
+        )
+    sooner = sum(r.rule_days < r.promised_now for r in rows)
+    lines.append(
+        f"The rule promises sooner than the real median in {sooner} of {len(rows)} states "
+        f"and later in {sum(r.rule_days > r.promised_now for r in rows)}."
+    )
+    return "\n".join(lines)
+
+
 def format_report(rows: Sequence[StateRow], tests: Sequence[Backtest]) -> str:
     lines = [
         f"{'state':<6}{'orders':>8}{'promised':>10}{'took':>7}{'slack':>7}{'late':>8}",

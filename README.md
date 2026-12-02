@@ -163,10 +163,34 @@ as it was                                     23d    8.0%
   same slack as everyone else and are late 12% of the time, almost three times the rate of
   Sao Paulo. One margin for the whole country is too much for some states and too
   little for others.
-- **A promise fitted per state does better at the same length.** Promising each state
-  the number of days within which 95% of its earlier orders arrived gives the same
-  median promise as the real one on later orders, 23 days, and 4.9% late in place of
-  8.0%. Promising the 90% figure is four days shorter and 9.9% late.
+- **The 95% rule is less late, but not for free.** Overall it shows the same median
+  promise as the real one on later orders, 23 days, and 4.9% late in place of 8.0%.
+  That overall median hides what the rule does state by state:
+
+```text
+The 95% rule by state, on orders after the cutoff (the 10 largest of 21 states):
+state   orders  promised    late   rule    late  change
+SP      21,439       17d    5.2%    21d    3.6%     +4d
+RJ       5,797       27d   14.0%    36d    6.9%     +9d
+MG       5,537       24d    6.6%    23d    6.8%     -1d
+RS       2,515       28d    7.3%    33d    4.7%     +5d
+PR       2,476       24d    5.0%    25d    4.2%     +1d
+SC       1,688       25d    9.1%    31d    4.6%     +6d
+BA       1,561       28d   14.9%    36d    5.6%     +8d
+DF       1,109       23d    7.2%    25d    5.7%     +2d
+ES         955       24d   14.2%    29d    7.4%     +5d
+GO         933       25d    8.1%    30d    4.1%     +5d
+The rule promises sooner than the real median in 1 of 21 states and later in 20.
+```
+
+  It promises later than the real median in 20 of 21 states: four days later in Sao
+  Paulo, nine in Rio de Janeiro. The two overall medians match only because of how
+  the states mix. So most of the fall in lateness is bought with longer promises, and
+  an earlier version of this section, which read the overall line as "better at the
+  same length", was wrong. What the table does show is narrower: the states that are late
+  most often under the real promises (Rio de Janeiro 14.0%, Bahia 14.9%, Espirito Santo
+  14.2%) are where the rule adds the most days (nine, eight and five) and roughly
+  halves lateness, while in Minas Gerais it changes almost nothing.
 
 The rule is fitted on orders bought before 2018-01-20 and judged only on the 47,872
 bought after, because a rule fitted and judged on the same orders hits its target by

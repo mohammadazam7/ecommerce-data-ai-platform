@@ -6,6 +6,12 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `commerce promises` breaks the 95% rule down by state.
+
+### Fixed
+- README: the per-state promise rule is later than the real promise in 20 of 21
+  states. The earlier reading of the overall figures as "better at the same length"
+  was wrong and is corrected.
 - `commerce promises`: days promised against days taken by state, and a per-state
   promise rule fitted on earlier orders and judged on later ones.
 - `commerce cohorts`: repeat purchase within 30, 90, 180 and 365 days by month of first

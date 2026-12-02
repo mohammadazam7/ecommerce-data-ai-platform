@@ -112,3 +112,32 @@ def test_the_report_and_the_command(tmp_path, capsys) -> None:  # type: ignore[n
     assert out[1].split()[:2] == ["SP", "600"]  # the undelivered order is not counted
     assert sum(line.endswith("of past orders to the state", 0, 31) for line in out) == 3
     assert main(["promises", "--database", str(tmp_path / "none.duckdb")]) == 2
+
+
+def test_the_rule_by_state_shows_who_is_promised_sooner_and_who_later() -> None:
+    from commerce_platform.promises import backtest_by_state, format_by_state
+
+    near = orders("SP", [5] * 60, promised=30) + orders("SP", [5, 5, 5, 9] * 15, 30, first_day=60)
+    far = orders("AM", [25] * 40 + [45] * 20, promised=30) + orders(
+        "AM", [25, 45] * 20, promised=30, first_day=60
+    )
+    tiny = orders("RR", [9] * 3, promised=30) + orders("RR", [9] * 3, promised=30, first_day=60)
+    cutoff = START + dt.timedelta(days=60)
+    rows = backtest_by_state([*near, *far, *tiny], 0.95, cutoff=cutoff, min_history=50)
+    assert [r.state for r in rows] == ["SP", "AM"]  # largest first, RR has too little history
+    sp, am = rows
+    assert (sp.orders, sp.rule_days, sp.promised_now, sp.late_now) == (60, 5, 30, 0.0)
+    assert sp.late_rule == 0.25  # a quarter of the later orders took 9 days
+    assert (am.rule_days, am.late_now, am.late_rule) == (45, 0.5, 0.0)
+
+    # The per-state rows add up to the overall backtest on the same orders.
+    overall = backtest([*near, *far, *tiny], 0.95, cutoff=cutoff, min_history=50)
+    assert overall.orders == sum(r.orders for r in rows)
+    late = sum(r.late_rule * r.orders for r in rows) / overall.orders
+    assert overall.late_rule == pytest.approx(late)
+
+    text = format_by_state(rows, 0.95)
+    assert text.splitlines()[2].split() == ["SP", "60", "30d", "0.0%", "5d", "25.0%", "-25d"]
+    assert text.endswith("sooner than the real median in 1 of 2 states and later in 1.")
+    with pytest.raises(PromiseError, match="enough orders"):
+        backtest_by_state(tiny, 0.95, min_history=50)

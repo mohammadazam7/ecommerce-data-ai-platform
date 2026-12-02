@@ -106,6 +106,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         states = promises.by_state(found, min_orders=args.min_orders)
         print(promises.format_report(states, tests))
+        print("\n" + promises.format_by_state(promises.backtest_by_state(found, 0.95), 0.95))
         return 0
     if args.command == "cohorts":
         import duckdb
