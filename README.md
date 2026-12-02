@@ -130,6 +130,49 @@ That is the output on the full data set. A check whose query fails or returns no
 fails; it is never skipped, and the command exits with status 1 so a pipeline stops.
 Checks run on a read-only connection. Adding one is a few lines of TOML and no code.
 
+## How much slack is in the delivery promise?
+
+The study below finds that customers judge a delivery against the date they were
+promised. `commerce promises` measures the promise itself: what was promised, what it
+took, and what one alternative rule would have done (states with 2,000 or more orders
+shown):
+
+```text
+state   orders  promised   took  slack    late
+SP      40,500       19d     7d    12d    4.5%
+RJ      12,354       25d    12d    13d   12.1%
+MG      11,352       24d    10d    14d    4.6%
+RS       5,344       29d    13d    16d    6.1%
+PR       4,921       25d    10d    15d    4.0%
+SC       3,548       26d    13d    13d    8.2%
+BA       3,254       30d    17d    13d   12.2%
+DF       2,077       25d    11d    14d    5.6%
+all     96,476       24d    10d    14d    6.8%
+
+Rule fitted on orders before 2018-01-20, judged on the 47,872 orders after it:
+promise                            median promise    late
+as it was                                     23d    8.0%
+90% of past orders to the state               19d    9.9%
+95% of past orders to the state               23d    4.9%
+99% of past orders to the state               35d    0.9%
+```
+
+- **The typical order is promised 24 days and takes 10.** Two weeks of slack, in every
+  large state.
+- **The slack is not where the lateness is.** Rio de Janeiro and Bahia get about the
+  same slack as everyone else and are late 12% of the time, almost three times the rate of
+  Sao Paulo. One margin for the whole country is too much for some states and too
+  little for others.
+- **A promise fitted per state does better at the same length.** Promising each state
+  the number of days within which 95% of its earlier orders arrived gives the same
+  median promise as the real one on later orders, 23 days, and 4.9% late in place of
+  8.0%. Promising the 90% figure is four days shorter and 9.9% late.
+
+The rule is fitted on orders bought before 2018-01-20 and judged only on the 47,872
+bought after, because a rule fitted and judged on the same orders hits its target by
+construction. It is a backtest of a promise rule and not a forecast of sales: a shorter
+promise might change who orders, and this data cannot say.
+
 ## Do customers come back?
 
 `commerce cohorts` groups customers by the month of their first order and reports the

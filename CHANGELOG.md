@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `commerce promises`: days promised against days taken by state, and a per-state
+  promise rule fitted on earlier orders and judged on later ones.
 - `commerce cohorts`: repeat purchase within 30, 90, 180 and 365 days by month of first
   order, with cohorts too young for a horizon left empty.
 - `commerce causal`: the effect of a late delivery on the review score, by regression
