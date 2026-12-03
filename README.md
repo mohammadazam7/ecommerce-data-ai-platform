@@ -192,6 +192,29 @@ The rule promises sooner than the real median in 1 of 21 states and later in 20.
   14.2%) are where the rule adds the most days (nine, eight and five) and roughly
   halves lateness, while in Minas Gerais it changes almost nothing.
 
+- **At equal length there is almost nothing to gain.** Comparing on the mean days
+  promised, which cannot hide a longer promise the way a median can:
+
+```text
+Lateness against the mean days promised, on the 47,872 orders after the cutoff:
+promise                            mean promise    late
+80.0% of past orders to the state         16.8d   17.2%
+85.0% of past orders to the state         18.4d   13.8%
+90.0% of past orders to the state         20.9d    9.9%
+92.5% of past orders to the state         23.3d    7.3%
+95.0% of past orders to the state         26.6d    4.9%
+97.5% of past orders to the state         31.7d    2.6%
+99.0% of past orders to the state         41.0d    0.9%
+as it was                                 23.0d    8.0%
+At the real mean promise of 23.0 days the rule would be late 7.7% of the time, against 8.0%.
+```
+
+  The 95% rule promises 26.6 days on average against the real 23.0, which is where its
+  lower lateness comes from. Held to the real length, a per-state rule is late 7.7% of
+  the time against 8.0%. So the marketplace's own promises are about as well placed as
+  this simple rule can do, and lateness can be traded against promise length along the
+  curve above but not reduced for free by it.
+
 The rule is fitted on orders bought before 2018-01-20 and judged only on the 47,872
 bought after, because a rule fitted and judged on the same orders hits its target by
 construction. It is a backtest of a promise rule and not a forecast of sales: a shorter

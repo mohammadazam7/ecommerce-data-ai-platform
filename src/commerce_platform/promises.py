@@ -22,6 +22,7 @@ and nothing in this data can say.
 from __future__ import annotations
 
 import datetime as dt
+import itertools
 import math
 import statistics
 from collections import defaultdict
@@ -220,6 +221,97 @@ def format_by_state(rows: Sequence[StateRule], coverage: float, *, top: int = 10
         f"The rule promises sooner than the real median in {sooner} of {len(rows)} states "
         f"and later in {sum(r.rule_days > r.promised_now for r in rows)}."
     )
+    return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class FrontierPoint:
+    coverage: float
+    mean_promise: float  # days promised, averaged over the judged orders
+    late: float
+
+
+@dataclass(frozen=True)
+class Frontier:
+    orders: int
+    actual_mean_promise: float
+    actual_late: float
+    points: tuple[FrontierPoint, ...]
+    late_at_actual_length: float  # the rule's lateness at the real mean promise, interpolated
+
+
+def frontier(
+    found: Sequence[Delivery],
+    coverages: Sequence[float] = (0.80, 0.85, 0.90, 0.925, 0.95, 0.975, 0.99),
+    *,
+    cutoff: dt.datetime | None = None,
+    min_history: int = 200,
+) -> Frontier:
+    """Lateness against promise length for the per-state rule, next to the real promises.
+
+    The by-state table showed that a median can hide a longer promise. This compares on
+    the mean days promised over the same later orders, which cannot: if the rule's curve
+    passes below the real point at the real mean length, the per-state rule is better
+    calibrated; if it passes through or above it, lower lateness only comes from
+    promising later.
+    """
+    if cutoff is None:
+        cutoff = sorted(d.purchased for d in found)[len(found) // 2]
+    history: dict[str, list[int]] = defaultdict(list)
+    for delivery in found:
+        if delivery.purchased < cutoff:
+            history[delivery.state].append(delivery.actual_days)
+    states = {state for state, days in history.items() if len(days) >= min_history}
+    judged = [d for d in found if d.purchased >= cutoff and d.state in states]
+    if not judged:
+        raise PromiseError("no state has enough orders on both sides of the cutoff")
+    points = []
+    for coverage in sorted(coverages):
+        if not 0 < coverage < 1:
+            raise PromiseError("coverage must be between 0 and 1")
+        rule = {state: _quantile(history[state], coverage) for state in states}
+        points.append(
+            FrontierPoint(
+                coverage,
+                statistics.fmean(rule[d.state] for d in judged),
+                sum(d.actual_days > rule[d.state] for d in judged) / len(judged),
+            )
+        )
+    actual_mean = statistics.fmean(d.promised_days for d in judged)
+    actual_late = sum(d.late for d in judged) / len(judged)
+    return Frontier(
+        len(judged), actual_mean, actual_late, tuple(points), _late_at(points, actual_mean)
+    )
+
+
+def _late_at(points: Sequence[FrontierPoint], length: float) -> float:
+    """The rule's lateness at a mean promise of ``length`` days, by linear interpolation
+    between the two nearest points; the nearest end if ``length`` is outside them."""
+    ordered = sorted(points, key=lambda p: p.mean_promise)
+    if length <= ordered[0].mean_promise:
+        return ordered[0].late
+    for low, high in itertools.pairwise(ordered):
+        if length <= high.mean_promise:
+            span = high.mean_promise - low.mean_promise
+            share = (length - low.mean_promise) / span if span else 0.0
+            return low.late + share * (high.late - low.late)
+    return ordered[-1].late
+
+
+def format_frontier(result: Frontier) -> str:
+    lines = [
+        f"Lateness against the mean days promised, on the {result.orders:,} orders after the "
+        "cutoff:",
+        f"{'promise':<34}{'mean promise':>13}{'late':>8}",
+    ]
+    for p in result.points:
+        label = f"{p.coverage:.1%} of past orders to the state"
+        lines.append(f"{label:<34}{p.mean_promise:>12.1f}d{p.late:>8.1%}")
+    lines += [
+        f"{'as it was':<34}{result.actual_mean_promise:>12.1f}d{result.actual_late:>8.1%}",
+        f"At the real mean promise of {result.actual_mean_promise:.1f} days the rule would be "
+        f"late {result.late_at_actual_length:.1%} of the time, against {result.actual_late:.1%}.",
+    ]
     return "\n".join(lines)
 
 

@@ -141,3 +141,32 @@ def test_the_rule_by_state_shows_who_is_promised_sooner_and_who_later() -> None:
     assert text.endswith("sooner than the real median in 1 of 2 states and later in 1.")
     with pytest.raises(PromiseError, match="enough orders"):
         backtest_by_state(tiny, 0.95, min_history=50)
+
+
+def test_the_frontier_compares_at_equal_mean_length() -> None:
+    from commerce_platform.promises import FrontierPoint, _late_at, format_frontier, frontier
+
+    # Before the cutoff: deliveries of 1 to 100 days. After: the same again, promised 60.
+    early = orders("SP", list(range(1, 101)), promised=60)
+    later = orders("SP", list(range(1, 101)), promised=60, first_day=100)
+    result = frontier([*early, *later], (0.5, 0.8), min_history=50)
+    assert result.orders == 100
+    assert (result.actual_mean_promise, result.actual_late) == (60.0, 0.4)
+    assert [(p.coverage, p.mean_promise, p.late) for p in result.points] == [
+        (0.5, 50.0, 0.5),
+        (0.8, 80.0, 0.2),
+    ]
+    # Sixty days lies a third of the way from 50 to 80, so lateness is a third of the
+    # way from 50% to 20%: the same as the real promise, as it must be for this data.
+    assert result.late_at_actual_length == pytest.approx(0.4)
+    text = format_frontier(result)
+    assert text.endswith("the rule would be late 40.0% of the time, against 40.0%.")
+    assert "as it was" in text.splitlines()[-2]
+
+    points = [FrontierPoint(0.5, 10.0, 0.5), FrontierPoint(0.9, 20.0, 0.1)]
+    assert _late_at(points, 5.0) == 0.5 and _late_at(points, 99.0) == 0.1
+    assert _late_at(points, 15.0) == pytest.approx(0.3)
+    with pytest.raises(PromiseError, match="between 0 and 1"):
+        frontier([*early, *later], (1.5,), min_history=50)
+    with pytest.raises(PromiseError, match="enough orders"):
+        frontier(early[:10], min_history=50)
