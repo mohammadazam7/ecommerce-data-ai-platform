@@ -1,0 +1,63 @@
+import datetime as dt
+
+import duckdb
+import pytest
+
+from commerce_platform.cli import main
+from commerce_platform.lateness import LatenessError, format_split, split
+
+
+def test_late_deliveries_are_split_by_the_handover() -> None:
+    rows = [(False, False, 5.0)] * 90 + [(False, True, 9.0)] * 6 + [(True, True, 6.0)] * 2
+    rows += [(True, False, 4.0)] * 2
+    result = split(rows)
+    assert (result.orders, result.late) == (100, 8)
+    assert (result.on_time_handover.orders, result.on_time_handover.late) == (96, 6)
+    assert (result.late_handover.orders, result.late_handover.late) == (4, 2)
+    assert result.late_after_late_handover == 0.25
+    assert result.on_time_handover.carrier_days == 5.0
+    assert result.late_handover.carrier_days == 5.0  # median of 6, 6, 4, 4
+
+
+def test_rows_delivered_before_the_handover_are_left_out_and_counted() -> None:
+    rows = [(False, False, 3.0), (True, True, 2.0), (False, True, -1.0)]
+    result = split(rows)
+    assert result.orders == 2 and result.handover_before_delivery_broken == 1
+    assert "1 orders recorded as delivered before" in format_split(result)
+
+
+def test_both_kinds_of_handover_are_needed() -> None:
+    with pytest.raises(LatenessError):
+        split([(False, False, 3.0)])
+    with pytest.raises(LatenessError):
+        split([])
+
+
+def test_the_report_and_the_command(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    text = format_split(split([(False, False, 5.0)] * 3 + [(True, True, 8.0)]))
+    lines = text.splitlines()
+    assert lines[0] == "4 delivered orders with both dates; 1 arrived late"
+    assert lines[3].split() == ["on", "time", "3", "0.0%", "5.0d"]
+    assert (
+        lines[-1]
+        == "100.0% of late deliveries were handed over late; 0.0% were handed over on time."
+    )
+
+    path = tmp_path / "wh.duckdb"
+    con = duckdb.connect(str(path))
+    con.execute("create schema marts")
+    con.execute(
+        "create table marts.fct_orders (handed_to_carrier_at timestamp, delivered_at timestamp, "
+        "shipped_late boolean, delivered_late boolean)"
+    )
+    start = dt.datetime(2018, 1, 1)
+    for i in range(10):
+        con.execute(
+            "insert into marts.fct_orders values (?, ?, ?, ?)",
+            [start, start + dt.timedelta(days=4 + i % 3), i % 5 == 0, i % 4 == 0],
+        )
+    con.execute("insert into marts.fct_orders values (?, null, false, null)", [start])
+    con.close()
+    assert main(["lateness", "--database", str(path)]) == 0
+    assert capsys.readouterr().out.startswith("10 delivered orders with both dates;")
+    assert main(["lateness", "--database", str(tmp_path / "none.duckdb")]) == 2

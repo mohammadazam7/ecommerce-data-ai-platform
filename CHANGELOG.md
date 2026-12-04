@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `fct_orders` gains `handed_to_carrier_at`, `ship_by` and `shipped_late`, and
+  `commerce lateness` splits late deliveries by a late handover to the carrier.
 - `commerce promises` compares the per-state rule with the real promises at equal mean
   length: 7.7% late against 8.0%.
 - `commerce promises` breaks the 95% rule down by state.

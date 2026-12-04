@@ -19,6 +19,9 @@ models:
       - {name: paid, data_type: double, description: "Sum of payments; null for the one order with no payment row."}
       - {name: installments, data_type: integer}
       - {name: main_payment_type, data_type: varchar}
+      - {name: handed_to_carrier_at, data_type: timestamp, description: "When the seller handed the order to the carrier; null if it never was."}
+      - {name: ship_by, data_type: timestamp, description: "The latest ship-by date among the order's items."}
+      - {name: shipped_late, data_type: boolean, description: "Handed to the carrier after the ship-by date; null if either is missing."}
       - {name: delivered_at, data_type: timestamp}
       - {name: estimated_delivery_at, data_type: timestamp}
       - {name: days_to_deliver, data_type: double}

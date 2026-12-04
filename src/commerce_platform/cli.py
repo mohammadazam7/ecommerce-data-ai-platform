@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pyarrow.parquet as pq
 
-from commerce_platform import causal, cohorts, promises
+from commerce_platform import causal, cohorts, lateness, promises
 from commerce_platform import stream as order_stream
 from commerce_platform.lakehouse import QualityError, build_bronze, register
 from commerce_platform.quality import ChecksError, format_outcomes, load_checks, run_checks
@@ -46,6 +46,9 @@ def _parser() -> argparse.ArgumentParser:
     h = sub.add_parser("cohorts", help="repeat purchase by month of first order")
     h.add_argument("--database", type=Path, default=Path("data/commerce.duckdb"))
     h.add_argument("--min-customers", type=int, default=100, help="smallest cohort to list")
+
+    lt = sub.add_parser("lateness", help="late deliveries split by a late handover to the carrier")
+    lt.add_argument("--database", type=Path, default=Path("data/commerce.duckdb"))
 
     m = sub.add_parser("promises", help="slack in the delivery promise, and a tighter rule")
     m.add_argument("--database", type=Path, default=Path("data/commerce.duckdb"))
@@ -87,6 +90,23 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 2
         print(format_outcomes(outcomes))
         return 0 if all(o.passed for o in outcomes) else 1
+    if args.command == "lateness":
+        import duckdb
+
+        if not args.database.is_file():
+            print(f"commerce: no warehouse at {args.database}")
+            return 2
+        connection = duckdb.connect(str(args.database), read_only=True)
+        try:
+            legs = connection.execute(lateness.LEGS_SQL).fetchall()
+        finally:
+            connection.close()
+        try:
+            print(lateness.format_split(lateness.split(legs)))
+        except lateness.LatenessError as err:
+            print(f"commerce: {err}")
+            return 2
+        return 0
     if args.command == "promises":
         import duckdb
 
