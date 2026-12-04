@@ -130,6 +130,35 @@ That is the output on the full data set. A check whose query fails or returns no
 fails; it is never skipped, and the command exits with status 1 so a pipeline stops.
 Checks run on a read-only connection. Adding one is a few lines of TOML and no code.
 
+## Seller or carrier?
+
+A delivery has two legs: the seller hands the order to the carrier by the items'
+ship-by date, then the carrier takes it to the customer. `fct_orders` now carries
+`handed_to_carrier_at`, `ship_by` (the latest among the order's items) and
+`shipped_late`, and `commerce lateness` splits late deliveries by the handover:
+
+```text
+96,453 delivered orders with both dates; 6,534 arrived late
+
+handover to carrier      orders    late  carrier days
+on time                  87,755    5.4%          7.1d
+after ship-by date        8,698   20.9%          7.2d
+
+27.8% of late deliveries were handed over late; 72.2% were handed over on time.
+22 orders recorded as delivered before they were handed over are left out.
+```
+
+- **A late handover makes a late delivery four times as likely** (20.9% against 5.4%),
+  and the carrier leg takes the same week either way (7.2 days against 7.1), so a late
+  handover is not made up in transit.
+- **Most late deliveries were handed over on time.** 72% of them left the seller by the
+  ship-by date, so the larger share of lateness arises after the handover, between the
+  carrier and the promise. Sellers that ship late are worth chasing; they are not most
+  of the problem.
+
+This is a split, not a blame: either leg can be the cause in either group. 22 orders
+are recorded as delivered before they were handed over and are left out.
+
 ## How much slack is in the delivery promise?
 
 The study below finds that customers judge a delivery against the date they were

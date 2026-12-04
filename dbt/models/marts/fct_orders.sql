@@ -7,7 +7,10 @@ with items as (
         count(*) as items,
         count(distinct seller_id) as sellers,
         sum(price) as item_value,
-        sum(freight) as freight_value
+        sum(freight) as freight_value,
+        -- The seller must hand every item to the carrier by its ship-by date; the order
+        -- is ready only when the last item is due.
+        max(ship_by) as ship_by
     from {{ ref('stg_order_items') }}
     group by order_id
 ),
@@ -36,6 +39,12 @@ select
     p.paid,
     p.installments,
     p.main_payment_type,
+    o.handed_to_carrier_at,
+    i.ship_by,
+    case
+        when o.handed_to_carrier_at is null or i.ship_by is null then null
+        else o.handed_to_carrier_at > i.ship_by
+    end as shipped_late,
     o.delivered_at,
     o.estimated_delivery_at,
     date_diff('hour', o.purchased_at, o.delivered_at) / 24.0 as days_to_deliver,
