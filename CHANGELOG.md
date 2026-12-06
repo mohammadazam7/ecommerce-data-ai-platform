@@ -6,6 +6,7 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `commerce lateness --by-state`: the seller or carrier split per customer state.
 - `fct_orders` gains `handed_to_carrier_at`, `ship_by` and `shipped_late`, and
   `commerce lateness` splits late deliveries by a late handover to the carrier.
 - `commerce promises` compares the per-state rule with the real promises at equal mean

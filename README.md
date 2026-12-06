@@ -159,6 +159,27 @@ after ship-by date        8,698   20.9%          7.2d
 This is a split, not a blame: either leg can be the cause in either group. 22 orders
 are recorded as delivered before they were handed over and are left out.
 
+`commerce lateness --by-state` splits the same orders by the customer's state (states
+with at least 500 delivered orders):
+
+| State | Orders | Late | Late deliveries handed over late | Median carrier days |
+|---|---|---|---|---|
+| MA | 720 | 17.4% | 22.4% | 15.4 |
+| CE | 1,281 | 13.7% | 15.9% | 14.7 |
+| BA | 3,254 | 12.2% | 15.7% | 13.8 |
+| RJ | 12,353 | 12.1% | 21.9% | 8.3 |
+| MG | 11,347 | 4.6% | 31.9% | 7.2 |
+| SP | 40,486 | 4.5% | 41.0% | 4.4 |
+| PR | 4,921 | 4.0% | 26.1% | 7.2 |
+
+Seven of the 17 states shown; the command prints them all. Lateness follows distance:
+the northeastern states with two-week carrier legs are late three to four times as often as Sao
+Paulo, and there a late handover explains under a quarter of late deliveries. In Sao
+Paulo, where the carrier leg is 4.4 days, the few late orders are more often the
+seller's (41%). Rio de Janeiro is the exception: as late as Bahia with a carrier leg
+half as long, so its lateness is not distance alone. This is one dataset with no
+carrier names, so it cannot say which carrier or route.
+
 ## How much slack is in the delivery promise?
 
 The study below finds that customers judge a delivery against the date they were
