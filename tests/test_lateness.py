@@ -61,3 +61,20 @@ def test_the_report_and_the_command(tmp_path, capsys) -> None:  # type: ignore[n
     assert main(["lateness", "--database", str(path)]) == 0
     assert capsys.readouterr().out.startswith("10 delivered orders with both dates;")
     assert main(["lateness", "--database", str(tmp_path / "none.duckdb")]) == 2
+
+
+def test_regions_are_sorted_by_late_share_and_small_ones_dropped() -> None:
+    from commerce_platform.lateness import by_region, format_regions
+
+    rows = [("SP", False, False, 4.0)] * 9 + [("SP", True, True, 6.0)]
+    rows += [("MA", False, True, 15.0)] * 3 + [("MA", False, False, 14.0)]
+    rows += [("AC", False, True, 20.0), ("MA", False, True, -1.0)]
+    regions = by_region(rows, min_orders=2)
+    assert [r.name for r in regions] == ["MA", "SP"]
+    ma, sp = regions
+    assert (ma.orders, ma.late, ma.late_after_late_handover, ma.carrier_days) == (4, 3, 0, 15.0)
+    assert (sp.orders, sp.late, sp.late_after_late_handover) == (10, 1, 1)
+    table = format_regions(regions).splitlines()
+    assert table[1].split() == ["MA", "4", "75.0%", "0.0%", "15.0d"]
+    with pytest.raises(LatenessError, match="no region has 50"):
+        by_region(rows, min_orders=50)

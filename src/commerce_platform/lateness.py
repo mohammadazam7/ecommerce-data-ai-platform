@@ -24,6 +24,17 @@ where delivered_at is not null and shipped_late is not null
 """
 
 
+STATE_SQL = """
+select c.state,
+       o.shipped_late,
+       o.delivered_late,
+       date_diff('hour', o.handed_to_carrier_at, o.delivered_at) / 24.0 as carrier_days
+from marts.fct_orders o
+join marts.dim_customers c using (customer_unique_id)
+where o.delivered_at is not null and o.shipped_late is not null
+"""
+
+
 class LatenessError(ValueError):
     """The orders cannot be split."""
 
@@ -99,4 +110,59 @@ def format_split(result: Split) -> str:
             f"{result.handover_before_delivery_broken} orders recorded as delivered before "
             "they were handed over are left out."
         )
+    return "\n".join(lines)
+
+
+@dataclass(frozen=True)
+class Region:
+    name: str
+    orders: int
+    late: int
+    late_after_late_handover: int
+    carrier_days: float  # median, valid rows only
+
+
+def by_region(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 500) -> list[Region]:
+    """The split per customer region, for regions with at least ``min_orders`` orders.
+
+    Rows are (region, handed over late, delivered late, days from handover to delivery);
+    rows with a negative carrier time are left out as in ``split``. Sorted by the share
+    delivered late, highest first. If sellers caused the lateness, the share of late
+    deliveries with a late handover would rise with it; if distance did, the carrier days
+    would.
+    """
+    groups: dict[str, list[tuple[bool, bool, float]]] = {}
+    for region, shipped_late, delivered_late, carrier_days in rows:
+        if carrier_days < 0:
+            continue
+        groups.setdefault(region, []).append(
+            (bool(shipped_late), bool(delivered_late), float(carrier_days))
+        )
+    regions = [
+        Region(
+            name,
+            len(items),
+            sum(late for _, late, _ in items),
+            sum(shipped and late for shipped, late, _ in items),
+            _median([days for _, _, days in items]),
+        )
+        for name, items in groups.items()
+        if len(items) >= min_orders
+    ]
+    if not regions:
+        raise LatenessError(f"no region has {min_orders} delivered orders")
+    return sorted(regions, key=lambda r: (-r.late / r.orders, r.name))
+
+
+def format_regions(regions: list[Region]) -> str:
+    lines = [
+        f"{'region':<8}{'orders':>9}{'late':>8}{'late handover':>15}{'carrier days':>14}",
+    ]
+    for r in regions:
+        share = r.late_after_late_handover / r.late if r.late else 0.0
+        lines.append(
+            f"{r.name:<8}{r.orders:>9,}{r.late / r.orders:>8.1%}{share:>15.1%}"
+            f"{r.carrier_days:>13.1f}d"
+        )
+    lines.append("late handover: share of the region's late deliveries handed over late")
     return "\n".join(lines)
