@@ -78,3 +78,16 @@ def test_regions_are_sorted_by_late_share_and_small_ones_dropped() -> None:
     assert table[1].split() == ["MA", "4", "75.0%", "0.0%", "15.0d"]
     with pytest.raises(LatenessError, match="no region has 50"):
         by_region(rows, min_orders=50)
+
+
+def test_months_come_in_date_order_with_the_month_label() -> None:
+    from commerce_platform.lateness import by_month, format_regions
+
+    rows = [("2018-03", False, True, 12.0)] * 2 + [("2017-11", True, True, 9.0)] * 2
+    rows += [("2016-10", False, False, 3.0)]
+    months = by_month(rows, min_orders=2)
+    assert [m.name for m in months] == ["2017-11", "2018-03"]
+    table = format_regions(months, "month").splitlines()
+    assert table[0].startswith("month") and table[-1].endswith(
+        "the month's late deliveries handed over late"
+    )
