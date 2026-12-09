@@ -6,6 +6,8 @@ All notable changes are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- `commerce lateness --by-route`: the seller or carrier split per seller state to customer
+  state, for orders from one seller state.
 - `commerce lateness --by-month`: the seller or carrier split per purchase month.
 - `commerce lateness --by-state`: the seller or carrier split per customer state.
 - `fct_orders` gains `handed_to_carrier_at`, `ship_by` and `shipped_late`, and

@@ -52,10 +52,15 @@ def _parser() -> argparse.ArgumentParser:
     lt.add_argument("--by-state", action="store_true", help="also split by the customer's state")
     lt.add_argument("--by-month", action="store_true", help="also split by the month of purchase")
     lt.add_argument(
+        "--by-route",
+        action="store_true",
+        help="also split by seller state to customer state, for orders from one seller state",
+    )
+    lt.add_argument(
         "--min-orders",
         type=int,
         default=500,
-        help="smallest state or month shown with --by-state or --by-month",
+        help="smallest group shown with --by-state, --by-month or --by-route",
     )
 
     m = sub.add_parser("promises", help="slack in the delivery promise, and a tighter rule")
@@ -109,6 +114,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             legs = connection.execute(lateness.LEGS_SQL).fetchall()
             by_state = connection.execute(lateness.STATE_SQL).fetchall() if args.by_state else []
             months = connection.execute(lateness.MONTH_SQL).fetchall() if args.by_month else []
+            routes = connection.execute(lateness.ROUTE_SQL).fetchall() if args.by_route else []
         finally:
             connection.close()
         try:
@@ -119,6 +125,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.by_month:
                 print()
                 print(lateness.format_regions(lateness.by_month(months, args.min_orders), "month"))
+            if args.by_route:
+                print()
+                print(lateness.format_regions(lateness.by_region(routes, args.min_orders), "route"))
         except lateness.LatenessError as err:
             print(f"commerce: {err}")
             return 2

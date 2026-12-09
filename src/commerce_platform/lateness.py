@@ -45,6 +45,23 @@ where o.delivered_at is not null and o.shipped_late is not null
 """
 
 
+ROUTE_SQL = """
+with sellers as (
+    select order_id, min(seller_state) as seller_state, count(distinct seller_state) as states
+    from marts.fct_order_items
+    group by order_id
+)
+select s.seller_state || ' -> ' || c.state as route,
+       o.shipped_late,
+       o.delivered_late,
+       date_diff('hour', o.handed_to_carrier_at, o.delivered_at) / 24.0 as carrier_days
+from marts.fct_orders o
+join sellers s using (order_id)
+join marts.dim_customers c using (customer_unique_id)
+where s.states = 1 and o.delivered_at is not null and o.shipped_late is not null
+"""
+
+
 class LatenessError(ValueError):
     """The orders cannot be split."""
 

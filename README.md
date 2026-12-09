@@ -194,6 +194,25 @@ mix of seller and carrier causes. February and March 2018 are different: the car
 leg grew by three to four days while late handovers explained a smaller share than
 usual, so the delay was on the carrier side. The data does not say why.
 
+`--by-route` splits orders from a single seller state by where they went. Some of the
+17 routes with at least 1,000 orders:
+
+| Route | Orders | Late | Late deliveries handed over late | Median carrier days |
+|---|---|---|---|---|
+| SP -> RJ | 8,128 | 14.2% | 20.7% | 9.1 |
+| SP -> BA | 2,302 | 12.9% | 12.5% | 14.1 |
+| SP -> RS | 3,579 | 6.6% | 19.3% | 10.8 |
+| SP -> MG | 7,412 | 5.3% | 27.2% | 7.3 |
+| SP -> SP | 30,640 | 4.7% | 41.0% | 3.5 |
+| RJ -> SP | 1,301 | 7.9% | 20.4% | 7.0 |
+
+This narrows down the Rio de Janeiro exception above. Orders from Sao Paulo to Rio are
+late 14.2% of the time with a 9.1-day carrier leg, while orders to Rio Grande do Sul
+take longer (10.8 days) and are late less than half as often. So the problem is that
+route, not distance and not the sellers: four in five of its late deliveries were
+handed over on time. A tight delivery promise on that route would explain it; the
+data cannot tell that apart from a slow carrier there.
+
 ## How much slack is in the delivery promise?
 
 The study below finds that customers judge a delivery against the date they were
