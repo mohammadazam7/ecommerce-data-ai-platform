@@ -180,6 +180,20 @@ seller's (41%). Rio de Janeiro is the exception: as late as Bahia with a carrier
 half as long, so its lateness is not distance alone. This is one dataset with no
 carrier names, so it cannot say which carrier or route.
 
+`--by-month` splits by the month of purchase instead. Two peaks stand out from the
+1% to 8% of most months:
+
+| Month | Orders | Late | Late deliveries handed over late | Median carrier days |
+|---|---|---|---|---|
+| 2017-11 | 7,288 | 12.4% | 35.2% | 8.8 |
+| 2018-02 | 6,556 | 14.1% | 19.7% | 11.0 |
+| 2018-03 | 7,003 | 19.0% | 15.5% | 9.9 |
+
+November 2017 is the busiest month in the data, and its late share rose with a normal
+mix of seller and carrier causes. February and March 2018 are different: the carrier
+leg grew by three to four days while late handovers explained a smaller share than
+usual, so the delay was on the carrier side. The data does not say why.
+
 ## How much slack is in the delivery promise?
 
 The study below finds that customers judge a delivery against the date they were

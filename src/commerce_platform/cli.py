@@ -50,8 +50,12 @@ def _parser() -> argparse.ArgumentParser:
     lt = sub.add_parser("lateness", help="late deliveries split by a late handover to the carrier")
     lt.add_argument("--database", type=Path, default=Path("data/commerce.duckdb"))
     lt.add_argument("--by-state", action="store_true", help="also split by the customer's state")
+    lt.add_argument("--by-month", action="store_true", help="also split by the month of purchase")
     lt.add_argument(
-        "--min-orders", type=int, default=500, help="smallest state shown with --by-state"
+        "--min-orders",
+        type=int,
+        default=500,
+        help="smallest state or month shown with --by-state or --by-month",
     )
 
     m = sub.add_parser("promises", help="slack in the delivery promise, and a tighter rule")
@@ -104,6 +108,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         try:
             legs = connection.execute(lateness.LEGS_SQL).fetchall()
             by_state = connection.execute(lateness.STATE_SQL).fetchall() if args.by_state else []
+            months = connection.execute(lateness.MONTH_SQL).fetchall() if args.by_month else []
         finally:
             connection.close()
         try:
@@ -111,6 +116,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.by_state:
                 print()
                 print(lateness.format_regions(lateness.by_region(by_state, args.min_orders)))
+            if args.by_month:
+                print()
+                print(lateness.format_regions(lateness.by_month(months, args.min_orders), "month"))
         except lateness.LatenessError as err:
             print(f"commerce: {err}")
             return 2

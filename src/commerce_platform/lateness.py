@@ -35,6 +35,16 @@ where o.delivered_at is not null and o.shipped_late is not null
 """
 
 
+MONTH_SQL = """
+select strftime(o.purchased_at, '%Y-%m') as month,
+       o.shipped_late,
+       o.delivered_late,
+       date_diff('hour', o.handed_to_carrier_at, o.delivered_at) / 24.0 as carrier_days
+from marts.fct_orders o
+where o.delivered_at is not null and o.shipped_late is not null
+"""
+
+
 class LatenessError(ValueError):
     """The orders cannot be split."""
 
@@ -154,9 +164,9 @@ def by_region(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 5
     return sorted(regions, key=lambda r: (-r.late / r.orders, r.name))
 
 
-def format_regions(regions: list[Region]) -> str:
+def format_regions(regions: list[Region], label: str = "region") -> str:
     lines = [
-        f"{'region':<8}{'orders':>9}{'late':>8}{'late handover':>15}{'carrier days':>14}",
+        f"{label:<8}{'orders':>9}{'late':>8}{'late handover':>15}{'carrier days':>14}",
     ]
     for r in regions:
         share = r.late_after_late_handover / r.late if r.late else 0.0
@@ -164,5 +174,12 @@ def format_regions(regions: list[Region]) -> str:
             f"{r.name:<8}{r.orders:>9,}{r.late / r.orders:>8.1%}{share:>15.1%}"
             f"{r.carrier_days:>13.1f}d"
         )
-    lines.append("late handover: share of the region's late deliveries handed over late")
+    lines.append(f"late handover: share of the {label}'s late deliveries handed over late")
     return "\n".join(lines)
+
+
+def by_month(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 500) -> list[Region]:
+    """The same split per purchase month, in date order, for months with at least
+    ``min_orders`` delivered orders. Rows are as in ``by_region`` with the month
+    (``YYYY-MM``) in place of the region."""
+    return sorted(by_region(rows, min_orders), key=lambda r: r.name)
