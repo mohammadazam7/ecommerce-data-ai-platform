@@ -91,3 +91,36 @@ def test_months_come_in_date_order_with_the_month_label() -> None:
     assert table[0].startswith("month") and table[-1].endswith(
         "the month's late deliveries handed over late"
     )
+
+
+def test_routes_run_against_a_small_warehouse(tmp_path, capsys) -> None:  # type: ignore[no-untyped-def]
+    path = tmp_path / "wh.duckdb"
+    con = duckdb.connect(str(path))
+    con.execute("create schema marts")
+    con.execute(
+        "create table marts.fct_orders (order_id text, customer_unique_id text, "
+        "handed_to_carrier_at timestamp, delivered_at timestamp, shipped_late boolean, "
+        "delivered_late boolean)"
+    )
+    con.execute("create table marts.dim_customers (customer_unique_id text, state text)")
+    con.execute("create table marts.fct_order_items (order_id text, seller_state text)")
+    con.execute("insert into marts.dim_customers values ('near', 'SP'), ('far', 'RJ')")
+    start = dt.datetime(2018, 1, 1)
+    for i in range(6):
+        customer = "far" if i % 2 else "near"
+        con.execute(
+            "insert into marts.fct_orders values (?, ?, ?, ?, ?, ?)",
+            [f"o{i}", customer, start, start + dt.timedelta(days=3 + 6 * (i % 2)), i == 1, i == 1],
+        )
+        con.execute("insert into marts.fct_order_items values (?, 'SP')", [f"o{i}"])
+    # An order from two seller states has no single route and is left out.
+    con.execute(
+        "insert into marts.fct_orders values ('o9', 'near', ?, ?, false, true)", [start, start]
+    )
+    con.execute("insert into marts.fct_order_items values ('o9', 'SP'), ('o9', 'MG')")
+    con.close()
+    assert main(["lateness", "--database", str(path), "--by-route", "--min-orders", "3"]) == 0
+    table = capsys.readouterr().out.split("\n\n")[-1].splitlines()
+    assert table[0].startswith("route")
+    assert table[1].split()[:6] == ["SP", "->", "RJ", "3", "33.3%", "100.0%"]
+    assert table[2].split()[:6] == ["SP", "->", "SP", "3", "0.0%", "0.0%"]
