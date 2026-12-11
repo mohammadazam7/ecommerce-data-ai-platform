@@ -115,11 +115,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             by_state = connection.execute(lateness.STATE_SQL).fetchall() if args.by_state else []
             months = connection.execute(lateness.MONTH_SQL).fetchall() if args.by_month else []
             routes = connection.execute(lateness.ROUTE_SQL).fetchall() if args.by_route else []
-            left_out = (
-                connection.execute(lateness.MULTI_SELLER_STATE_SQL).fetchone()[0]
+            multi = (
+                connection.execute(lateness.MULTI_SELLER_STATE_SQL).fetchone()
                 if args.by_route
-                else 0
+                else None
             )
+            left_out = int(multi[0]) if multi else 0
         finally:
             connection.close()
         try:
