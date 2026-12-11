@@ -115,6 +115,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             by_state = connection.execute(lateness.STATE_SQL).fetchall() if args.by_state else []
             months = connection.execute(lateness.MONTH_SQL).fetchall() if args.by_month else []
             routes = connection.execute(lateness.ROUTE_SQL).fetchall() if args.by_route else []
+            left_out = (
+                connection.execute(lateness.MULTI_SELLER_STATE_SQL).fetchone()[0]
+                if args.by_route
+                else 0
+            )
         finally:
             connection.close()
         try:
@@ -128,6 +133,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             if args.by_route:
                 print()
                 print(lateness.format_regions(lateness.by_region(routes, args.min_orders), "route"))
+                print(
+                    f"{left_out:,} delivered orders from sellers in more than one state "
+                    "have no single route and are left out"
+                )
         except lateness.LatenessError as err:
             print(f"commerce: {err}")
             return 2

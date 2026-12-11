@@ -62,6 +62,19 @@ where s.states = 1 and o.delivered_at is not null and o.shipped_late is not null
 """
 
 
+MULTI_SELLER_STATE_SQL = """
+select count(*)
+from (
+    select order_id
+    from marts.fct_order_items
+    group by order_id
+    having count(distinct seller_state) > 1
+) multi
+join marts.fct_orders o using (order_id)
+where o.delivered_at is not null and o.shipped_late is not null
+"""
+
+
 class LatenessError(ValueError):
     """The orders cannot be split."""
 
