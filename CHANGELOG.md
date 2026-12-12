@@ -17,6 +17,8 @@ All notable changes are recorded here. The format follows
 - `commerce promises` breaks the 95% rule down by state.
 
 ### Fixed
+- `commerce lateness --by-month` and `--by-route` say "no month" or "no route" when no
+  group is big enough, instead of "no region".
 - README: the per-state promise rule is later than the real promise in 20 of 21
   states. The earlier reading of the overall figures as "better at the same length"
   was wrong and is corrected.

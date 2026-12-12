@@ -124,3 +124,12 @@ def test_routes_run_against_a_small_warehouse(tmp_path, capsys) -> None:  # type
     assert table[0].startswith("route")
     assert table[1].split()[:6] == ["SP", "->", "RJ", "3", "33.3%", "100.0%"]
     assert table[2].split()[:6] == ["SP", "->", "SP", "3", "0.0%", "0.0%"]
+
+
+def test_the_empty_split_names_what_it_was_grouping() -> None:
+    from commerce_platform.lateness import by_month, by_region
+
+    with pytest.raises(LatenessError, match="no month has 5 delivered orders"):
+        by_month([("2018-01", False, True, 3.0)], min_orders=5)
+    with pytest.raises(LatenessError, match="no route has 5 delivered orders"):
+        by_region([("SP -> RJ", False, True, 3.0)], min_orders=5, label="route")

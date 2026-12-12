@@ -127,7 +127,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(lateness.format_regions(lateness.by_month(months, args.min_orders), "month"))
             if args.by_route:
                 print()
-                print(lateness.format_regions(lateness.by_region(routes, args.min_orders), "route"))
+                print(
+                    lateness.format_regions(
+                        lateness.by_region(routes, args.min_orders, "route"), "route"
+                    )
+                )
         except lateness.LatenessError as err:
             print(f"commerce: {err}")
             return 2

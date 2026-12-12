@@ -149,7 +149,9 @@ class Region:
     carrier_days: float  # median, valid rows only
 
 
-def by_region(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 500) -> list[Region]:
+def by_region(
+    rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 500, label: str = "region"
+) -> list[Region]:
     """The split per customer region, for regions with at least ``min_orders`` orders.
 
     Rows are (region, handed over late, delivered late, days from handover to delivery);
@@ -177,7 +179,7 @@ def by_region(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 5
         if len(items) >= min_orders
     ]
     if not regions:
-        raise LatenessError(f"no region has {min_orders} delivered orders")
+        raise LatenessError(f"no {label} has {min_orders} delivered orders")
     return sorted(regions, key=lambda r: (-r.late / r.orders, r.name))
 
 
@@ -199,4 +201,4 @@ def by_month(rows: Iterable[tuple[str, bool, bool, float]], min_orders: int = 50
     """The same split per purchase month, in date order, for months with at least
     ``min_orders`` delivered orders. Rows are as in ``by_region`` with the month
     (``YYYY-MM``) in place of the region."""
-    return sorted(by_region(rows, min_orders), key=lambda r: r.name)
+    return sorted(by_region(rows, min_orders, "month"), key=lambda r: r.name)
