@@ -194,7 +194,8 @@ mix of seller and carrier causes. February and March 2018 are different: the car
 leg grew by three to four days while late handovers explained a smaller share than
 usual, so the delay was on the carrier side. The data does not say why.
 
-`--by-route` splits orders from a single seller state by where they went. Some of the
+`--by-route` splits orders from a single seller state by where they went, and says how
+many orders it left out because their sellers were in more than one state. Some of the
 17 routes with at least 1,000 orders:
 
 | Route | Orders | Late | Late deliveries handed over late | Median carrier days |
