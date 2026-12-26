@@ -69,7 +69,11 @@ def _number(raw: Any, name: str, key: str) -> float | None:
         return None
     if isinstance(raw, bool) or not isinstance(raw, int | float):
         raise ChecksError(f"check {name!r}: {key} must be a number")
-    return float(raw)
+    value = float(raw)
+    if not math.isfinite(value):
+        # TOML allows nan and inf; a nan bound fails every value, and inf says nothing.
+        raise ChecksError(f"check {name!r}: {key} must be a finite number, got {raw}")
+    return value
 
 
 def parse_checks(data: dict[str, Any]) -> list[Check]:
