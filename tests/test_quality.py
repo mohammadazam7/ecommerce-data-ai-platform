@@ -117,6 +117,8 @@ def test_the_checks_file_in_the_repository_loads() -> None:
         ('[[check]]\nname = "a"\nsql = "select 1"\nmin = 2\nmax = 1\n', "min above max"),
         ('[[check]]\nname = "a"\nsql = "select 1"\nmax = "big"\n', "max must be a number"),
         ('[[check]]\nname = "a"\nsql = "select 1"\nmax = true\n', "max must be a number"),
+        ('[[check]]\nname = "a"\nsql = "select 1"\nmin = nan\n', "min must be a finite"),
+        ('[[check]]\nname = "a"\nsql = "select 1"\nmax = inf\n', "max must be a finite"),
         ('[[check]]\nname = "a"\nsql = "select 1"\nmax = 1\nlevel = "warn"\n', "unknown keys"),
         (
             '[[check]]\nname = "a"\nsql = "select 1"\nmax = 1\n'

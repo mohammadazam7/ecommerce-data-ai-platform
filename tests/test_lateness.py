@@ -124,6 +124,10 @@ def test_routes_run_against_a_small_warehouse(tmp_path, capsys) -> None:  # type
     assert table[0].startswith("route")
     assert table[1].split()[:6] == ["SP", "->", "RJ", "3", "33.3%", "100.0%"]
     assert table[2].split()[:6] == ["SP", "->", "SP", "3", "0.0%", "0.0%"]
+    assert table[-1] == (
+        "1 delivered orders from sellers in more than one state have no single route "
+        "and are left out"
+    )
 
 
 def test_the_empty_split_names_what_it_was_grouping() -> None:
