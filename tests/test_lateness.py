@@ -128,3 +128,12 @@ def test_routes_run_against_a_small_warehouse(tmp_path, capsys) -> None:  # type
         "1 delivered orders from sellers in more than one state have no single route "
         "and are left out"
     )
+
+
+def test_the_empty_split_names_what_it_was_grouping() -> None:
+    from commerce_platform.lateness import by_month, by_region
+
+    with pytest.raises(LatenessError, match="no month has 5 delivered orders"):
+        by_month([("2018-01", False, True, 3.0)], min_orders=5)
+    with pytest.raises(LatenessError, match="no route has 5 delivered orders"):
+        by_region([("SP -> RJ", False, True, 3.0)], min_orders=5, label="route")
